@@ -1,12 +1,15 @@
-# 双11凑单计算器（2026 双11版）
+<div align="center">
 
-一个单文件网页工具：输入商品价格和实际能用的优惠，按固定顺序算出「理想到手价」，同时给出完整计算式和逐项明细，方便核对实付。
+# 🧮 双11凑单计算器
 
-- **在线使用**：https://syj-2006.github.io/double11-coupon-calculator/
-- **离线使用**：下载 `双11凑单计算器.html`，双击用浏览器打开即可
-- 不联网、不装软件、不上传任何数据；所有计算都在本地浏览器完成
+**2026 双11版：叠加消费券、加补券、购物金，算出理想到手价。**
 
-> 这一版的口径是 **2026 双11**：88VIP 消费券 16 档（480-60 到 8000-1200，3000 元以上统一 0.85）。双12 及以后的档位不同，不要拿这一版算其他大促。
+[![Open on GitHub Pages](https://img.shields.io/badge/▶_Open-GitHub_Pages-E23E2B?style=for-the-badge)](https://syj-2006.github.io/double11-coupon-calculator/)
+[![License: PolyForm Noncommercial](https://img.shields.io/badge/License-PolyForm_Noncommercial-blue?style=for-the-badge)](LICENSE)
+
+</div>
+
+---
 
 ## 预览
 
@@ -46,6 +49,11 @@
 - 结果是「免定卡 + 凑满档 + 充值购物金」的理想到手价，属偏乐观的参考值。条件没满足时实付会高于这个数，是正常的。
 - 计算结果为参考口径，最终以订单实际结算为准。
 
+## 相关作品
+
+- 🍡 [糖葫芦盲盒屋](https://github.com/syj-2006/tanghulu-blind-box) · [极简版](https://github.com/syj-2006/tanghulu-blind-box-lite)
+- 🍞 [捏捏盲盒屋](https://github.com/syj-2006/squishy-blind-box) · [极简版](https://github.com/syj-2006/squishy-blind-box-lite)
+
 ## 授权
 
-[PolyForm Noncommercial 1.0.0](LICENSE)：可自由使用、修改和分享，但不得用于商业用途。
+[PolyForm Noncommercial 1.0.0](LICENSE) — 自己用、学习、改着玩都可以；公开分享请署名；商用请先联系作者。
