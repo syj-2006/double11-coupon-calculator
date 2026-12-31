@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>双11凑单计算器</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23E23E2B'/%3E%3Ctext x='32' y='44' font-size='36' font-weight='bold' text-anchor='middle' fill='%23fff'%3E%E5%87%91%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#F6F5F2; --surface:#FFFFFF; --ink:#1B1D24; --ink2:#5A6072; --ink3:#9AA1AF;
+  --line:#ECEAE5; --line2:#DDD9D1;
+  --accent:#E23E2B; --accent-soft:#FBEDEB; --accent-dark:#C4321F; --accent-tint:#FDF5F3;
+  --gold:#F0A95B; --orange:#ED7630; --amber:#E8572B;
+  --ok:#1F7A4D; --ok-soft:#E7F4EC; --warn:#B45309; --warn-soft:#FBF0E3;
+  --chip:#F1EFEB; --radius:16px; --radius-sm:10px;
+  --shadow:0 1px 2px rgba(28,26,20,.04),0 10px 30px -12px rgba(28,26,20,.10);
+  --shadow-sm:0 1px 2px rgba(28,26,20,.05);
+  --mono:"SF Mono",Consolas,"Cascadia Mono",monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:"PingFang SC","Microsoft YaHei","Segoe UI",-apple-system,sans-serif;background:var(--bg);color:var(--ink);line-height:1.6;font-size:14px;-webkit-font-smoothing:antialiased}
+button{font-family:inherit}
+input,select{font-family:inherit;font-size:16px;color:var(--ink)}
+
+.wrap{max-width:1080px;margin:0 auto;padding:20px 16px 48px}
+@media(min-width:768px){.wrap{padding:28px 24px 56px}}
+
+/* header */
+.hd{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:22px}
+.hd-l{display:flex;align-items:center;gap:12px}
+.hd .logo{width:38px;height:38px;border-radius:11px;background:linear-gradient(150deg,#F05340,#D8321F);color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800;box-shadow:0 6px 16px -6px rgba(216,50,31,.5)}
+.hd h1{font-size:20px;font-weight:700;letter-spacing:.3px;display:flex;align-items:center;gap:10px}
+.badge{display:inline-block;font-size:12px;font-weight:600;color:var(--accent-dark);background:var(--accent-soft);border:1px solid #F4D4CE;border-radius:999px;padding:3px 11px;vertical-align:middle}
+
+/* card */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px;margin-bottom:16px}
+.sec-h{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.sec-h .num{width:24px;height:24px;border-radius:8px;background:var(--accent-soft);color:var(--accent-dark);font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.sec-h h2{font-size:15px;font-weight:700}
+.sec-h .line{flex:1;height:1px;background:var(--line)}
+.sec-h .hint{font-size:12px;color:var(--ink3)}
+
+/* form sections */
+.fs{margin-bottom:18px}
+.fs:last-child{margin-bottom:0}
+.fs-t{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--ink2);margin-bottom:10px}
+.fs-t::before{content:"";width:3px;height:13px;border-radius:2px;background:var(--accent)}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:560px){.form-grid{grid-template-columns:1fr}}
+.field{display:flex;flex-direction:column;gap:5px}
+.field.span2{grid-column:1/-1}
+.zb-row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media(max-width:560px){.zb-row{grid-template-columns:1fr}}
+@media(max-width:560px){
+  .guide{line-height:1.42;padding:8px 12px;flex-wrap:wrap;align-items:flex-start;row-gap:4px}
+  .guide b{white-space:nowrap}
+  .guide span{flex:1 1 100%;min-width:0}
+    .sec-h{flex-wrap:wrap;row-gap:6px}
+  .sec-h .hint{display:none}
+  .sec-h .demo-row{order:4;margin-left:auto}
+}
+.field label{font-size:12.5px;font-weight:600;color:var(--ink2)}
+.field label .tip{font-weight:400;color:var(--ink3);font-size:11.5px;margin-left:4px}
+.field input[type=number],.field input[type=text],.field select{width:100%;height:43px;padding:0 12px;border:1.5px solid var(--line2);border-radius:var(--radius-sm);background:#fff;outline:none;transition:border-color .15s,box-shadow .15s}
+.field input::placeholder,.v-row input::placeholder{color:#C4C1B9}
+.field input:focus,.field select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(226,62,43,.10)}
+.field input[readonly]{background:var(--chip);color:var(--ink2)}
+.check{display:flex;align-items:center;gap:10px;padding:0 12px;border:1.5px solid var(--line2);border-radius:var(--radius-sm);cursor:pointer;background:#fff;height:43px;transition:border-color .15s,background .15s}
+.zb-row .check{margin-top:25px}
+.check:hover{border-color:var(--accent)}
+.check input{width:17px;height:17px;accent-color:var(--accent);flex:none}
+.check span{font-size:13px;font-weight:600;color:var(--ink2)}
+.check .ck-note{font-size:11.5px;color:var(--ink3);font-weight:400;margin-left:auto}
+
+/* result */
+.res-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.res-grid>*{min-width:0}
+@media(min-width:960px){.res-grid{grid-template-columns:350px minmax(0,1fr);align-items:start}}
+
+/* ===== 桌面两栏：参数填写 | 计算结果细长条 ===== */
+@media(min-width:1200px){
+  .wrap{max-width:1240px}
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:16px;align-items:start}
+  .col-main{min-width:0}
+  .col-side{position:sticky;top:20px;min-width:0}
+  .col-side .card{min-width:0;overflow:hidden}
+  .col-side .res-grid{grid-template-columns:minmax(0,1fr)}
+  .col-side .final{padding:20px;container-type:inline-size}
+  .col-side .f-num{font-size:clamp(22px,12cqw,44px)}
+  .col-side .f-tags .tag{font-size:10.5px;padding:2px 7px}
+  .col-side .d-panel{padding:16px}
+  .col-side .d-panel .steps{max-height:290px;overflow:auto;margin-top:12px}
+  .col-side .step{display:grid;grid-template-columns:20px minmax(0,1fr) auto auto;gap:6px 8px;align-items:center;padding:8px 10px;font-size:12.5px}
+  .col-side .step .idx{width:20px;height:20px;font-size:11px}
+  .col-side .step .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+  .col-side .step .dc{font-size:11.5px;white-space:nowrap}
+  .col-side .step .vl{margin-left:0;font-size:13px;white-space:nowrap}
+  .col-side .step .rate{display:none}
+  .col-side .step.hl{grid-template-columns:20px minmax(0,1fr) auto auto auto}
+  .col-side .step.hl .nm{white-space:normal;text-overflow:clip}
+  .col-side .verify{margin-top:12px;padding-top:12px}
+  .col-side .actions .btn{flex:1}
+}
+.final{background:linear-gradient(155deg,#232126 0%,#2A272E 55%,#2F2C34 100%);border-radius:var(--radius);padding:22px;color:#fff;position:relative;overflow:hidden}
+.final::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--accent),var(--gold))}
+.final::after{content:"";position:absolute;right:-60px;top:-60px;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle,rgba(226,62,43,.13),transparent 70%)}
+.f-label{font-size:12.5px;color:#BDB7C0;font-weight:600;letter-spacing:.3px;margin-bottom:10px}
+.f-num{font-size:50px;font-weight:800;letter-spacing:.3px;margin:8px 0 4px;font-variant-numeric:tabular-nums;line-height:1.1;cursor:pointer}
+.f-break{margin-top:14px}
+.f-bar{display:flex;height:5px;border-radius:999px;overflow:hidden;background:rgba(255,255,255,.08)}
+.f-bar span{display:block;height:100%}
+.f-leg{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px}
+.f-li{font-size:10.5px;color:#B7BDCB;display:inline-flex;align-items:center;gap:5px;line-height:1.7}
+.f-li i{width:6px;height:6px;border-radius:50%;flex:none}
+.f-li b{color:#E6E9F0;font-weight:600;font-variant-numeric:tabular-nums}
+.f-tags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.f-tags .tag{font-size:11px;font-weight:600;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.12);color:#EDE9EC;border:1px solid rgba(255,255,255,.14)}
+.f-tags .tag.off{opacity:.45;color:#9A94A0;background:transparent;border-color:rgba(255,255,255,.08)}
+.f-tags .tag.use{background:rgba(255,255,255,.10);border-color:rgba(255,255,255,.18);color:#fff}
+.f-tags .tag.use::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--accent);display:inline-block;margin-right:6px;vertical-align:1.5px;box-shadow:0 0 0 3px rgba(226,62,43,.15)}
+.final .btn{margin-top:14px;width:100%;justify-content:center}
+.f-num small{font-size:19px;font-weight:600;color:#BDB7C0;margin-right:3px}
+.f-guide{font-size:13.5px;color:#BDB7C0;font-weight:600;line-height:1.7;min-height:34px;display:flex;align-items:center}
+.f-formula{margin-top:12px;padding:10px 12px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.09);border-radius:10px;font-family:var(--mono);font-size:12px;line-height:1.75;color:#DDD8DE;word-break:break-all;white-space:normal}
+.f-formula .f-tag{color:#8E95A8;font-family:inherit;margin-right:6px;font-size:11px}
+.f-note{font-size:11.5px;color:#8E95A8;line-height:1.6;margin-top:10px}
+.f-note:empty{display:none}
+.d-panel{background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px}
+.d-t{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--ink2);margin-bottom:12px}
+.d-t::before{content:"";width:3px;height:13px;border-radius:2px;background:var(--accent)}
+.d-panel .f-formula{margin-top:0;background:var(--chip);border:1px solid var(--line);color:var(--ink2)}
+.d-panel .steps{margin-top:14px}
+.final-row{margin-top:8px}
+.steps{display:flex;flex-direction:column;gap:7px}
+.step{display:flex;align-items:center;gap:11px;font-size:13px;border:1px solid var(--line);border-radius:12px;padding:9px 12px;background:#fff;transition:border-color .15s}
+.step:hover{border-color:var(--line2)}
+.step .idx{width:22px;height:22px;border-radius:50%;background:var(--chip);color:var(--ink2);font-size:11.5px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}
+.step .nm{color:var(--ink2);flex:none;font-weight:600}
+.step .vl{font-weight:700;font-variant-numeric:tabular-nums}
+.step .dc{margin-left:auto;color:var(--accent);font-size:12px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.step .vl{margin-left:16px}
+.step .sep{width:1px;height:15px;background:var(--line2);flex:none}
+.step.hl .dc{color:var(--ink3);font-size:12px}
+.step .rate{color:var(--ink3);font-size:12px}
+.step.hl{border-color:#F2CFC9;background:linear-gradient(90deg,var(--accent-soft),#fff)}
+.step.hl .idx{background:var(--accent);color:#fff}
+.step.hl .vl{color:var(--accent-dark);font-size:15px;margin-left:0}
+.step.hl .nm{display:flex;flex-direction:column;gap:1px;line-height:1.25}
+.step.hl .nm .rate{display:block;font-size:11px;font-weight:400}
+
+/* verify */
+.verify{margin-top:16px;border-top:1px dashed var(--line2);padding-top:16px}
+.verify .v-t{font-size:12.5px;font-weight:600;color:var(--ink2);margin-bottom:8px}
+.v-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.v-row input{flex:1;min-width:160px;padding:10px 12px;border:1.5px solid var(--line2);border-radius:var(--radius-sm);outline:none}
+.v-row input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(226,62,43,.10)}
+.v-res{margin-top:10px;font-size:13px;border-radius:12px;padding:11px 13px;line-height:1.7;border:1px solid transparent}
+.v-res::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;vertical-align:1.5px}
+.v-res.ok{background:#F2F8F4;border-color:#DFE9E1;color:#24613F}
+.v-res.ok::before{background:#3D8B5F}
+.v-res.hi{background:#FBF6EC;border-color:#EEE2CC;color:#7A5320}
+.v-res.hi::before{background:#C08A3E}
+.v-res.lo{background:#F6F5F2;border-color:#E7E4DD;color:#5A6072}
+.v-res.lo::before{background:#9AA1AF}
+.actions{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+.btn{border:none;border-radius:12px;padding:11px 18px;font-size:14px;font-weight:600;cursor:pointer;min-height:46px;transition:transform .12s,box-shadow .15s,background .15s}
+.btn:active{transform:scale(.98)}
+.btn.primary{background:var(--accent);color:#fff;box-shadow:0 8px 18px -8px rgba(226,62,43,.55)}
+.btn.primary:hover{background:var(--accent-dark)}
+.btn.ghost{background:var(--chip);color:var(--ink)}
+.btn.ghost:hover{background:var(--line)}
+.field input.err,.field select.err{border-color:var(--accent);box-shadow:0 0 0 3px rgba(226,62,43,.12);background:#FFF7F5}
+.rec{margin-top:6px;font-size:12px;color:var(--ink2);background:#F7F6F3;border:1px solid #E7E4DD;border-radius:8px;padding:7px 10px;line-height:1.9}
+.rec.span2{grid-column:1/-1}
+.rec:empty{display:none}
+.rec .rec-item{display:block;cursor:pointer}
+.rec b{color:var(--ink)}
+.rec .rec-tip{color:var(--ink3);margin-left:5px;font-size:11.5px}
+.rec .rec-item:hover{color:var(--accent-dark)}
+.rec .tag-i{display:inline-block;min-width:16px;text-align:center;color:#fff;background:var(--accent);border-radius:4px;font-size:11px;font-weight:700;margin-right:6px;padding:0 3px}
+.rec .s2 .tag-i{background:var(--ink3)}
+.ref-table td.r .z{display:block;font-size:11px;color:var(--ink3);margin-top:1px;font-weight:400}
+@media(max-width:560px){.actions .btn{width:100%}}
+
+/* coupon fold */
+details.coupon{border:1px solid var(--line);border-radius:12px;margin-bottom:10px;background:#fff;overflow:hidden;transition:border-color .15s}
+details.coupon[open]{border-color:var(--line2)}
+details.coupon summary{list-style:none;display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer;font-size:13.5px;font-weight:600;color:var(--ink);min-height:44px}
+details.coupon summary::-webkit-details-marker{display:none}
+details.coupon summary:hover{background:#FBF9F6}
+details.coupon summary .cnt{font-size:11.5px;font-weight:500;color:var(--ink3);background:var(--chip);border-radius:999px;padding:2px 8px}
+details.coupon summary .arrow{margin-left:auto;color:var(--ink3);flex:none;transition:transform .18s}
+details.coupon[open] summary .arrow{transform:rotate(90deg)}
+details.coupon .body{padding:0 10px 10px}
+.ref-table{width:100%;border-collapse:collapse;font-size:13px}
+.ref-table th,.ref-table td{border:1px solid var(--line);padding:7px 8px;text-align:center}
+.ref-table th{background:var(--chip);font-weight:600;color:var(--ink2);white-space:nowrap}
+.ref-table td{color:var(--ink)}
+.ref-table .grp{background:#FAF9F7;font-weight:600;color:var(--ink2)}
+
+/* tips */
+.tips{font-size:12.5px;color:var(--ink2);background:#FAF9F6;border:1px solid var(--line);border-radius:12px;padding:10px 12px;line-height:1.8}
+.tips b{color:var(--ink)}
+.tips .tl{display:block}
+
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:rgba(27,29,36,.94);color:#fff;font-size:13px;padding:10px 18px;border-radius:10px;opacity:0;pointer-events:none;transition:all .25s;z-index:99}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* 三步上手引导 */
+.guide{display:flex;align-items:center;gap:10px;background:#F1EFE9;border:1px solid var(--line);border-radius:12px;padding:9px 14px;font-size:12.5px;color:var(--ink2);margin-bottom:14px;line-height:1.5}
+.guide b{color:var(--ink);white-space:nowrap}
+.guide .g-close{margin-left:auto;flex:none;width:22px;height:22px;border-radius:7px;border:1px solid var(--line2);background:#fff;color:var(--ink3);font-size:14px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.guide .g-close:hover{color:var(--accent-dark);border-color:#F4D4CE}
+
+/* 输入错误汇总条 */
+.err-bar{background:var(--accent-soft);border:1px solid #F4D4CE;color:var(--accent-dark);border-radius:10px;padding:8px 12px;font-size:12.5px;line-height:1.7;margin-bottom:14px}
+.err-bar::before{content:"!";display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;background:var(--accent);color:#fff;font-weight:800;font-size:11px;margin-right:7px}
+
+/* 示例按钮 */
+.demo-row{margin-left:auto;display:flex;gap:6px;flex:none}
+.demo-btn{flex:none;border:1px solid var(--line2);background:#fff;color:var(--ink2);border-radius:9px;padding:6px 13px;font-size:12px;font-weight:600;cursor:pointer;transition:all .15s;min-height:32px}
+.demo-btn:hover{border-color:var(--accent);color:var(--accent-dark);background:var(--accent-tint)}
+
+/* 窄屏计算明细：名称与金额一行，算式与优惠金额折到第二行，避免被挤压截断 */
+@media(max-width:560px){
+  .step{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:9px 11px}
+  .step .idx{grid-column:1;grid-row:1;align-self:start}
+  .step .nm{grid-column:2;grid-row:1;min-width:0;white-space:normal;line-height:1.35}
+  .step .vl{grid-column:3;grid-row:1;margin-left:0;white-space:nowrap;justify-self:end}
+  .step .rate{grid-column:2;grid-row:2;min-width:0;font-size:11.5px;line-height:1.35}
+  .step .dc{grid-column:3;grid-row:2;margin-left:0;min-width:0;white-space:nowrap;justify-self:end;text-align:right}
+  .step .sep{display:none}
+  .step .rate:empty,.step .dc:empty{display:none}
+  .step.hl .vl{margin-left:0}
+}
+
+footer{text-align:center;color:var(--ink3);font-size:12px;margin-top:8px;line-height:1.8}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hd">
+  <div class="hd-l">
+    <div class="logo">凑</div>
+    <h1>双11凑单计算器<span class="badge">2026 双11版</span></h1>
+  </div>
+</header>
+
+<div class="guide" id="guideBar">
+  <b>怎么用：</b><span>① 填直播到手价 → ② 勾选实际有的优惠 → ③ 看右侧理想到手价。选择券档位（或填自定义折扣），结果自动计算，没有的优惠不用填，留空按 0 计算。</span>
+  <button class="g-close" id="guideClose" title="不再显示">×</button>
+</div>
+
+<!-- ===== 1 参数填写 ===== -->
+<div class="layout">
+<div class="col-main">
+<div class="card">
+  <div class="sec-h"><span class="num">1</span><h2>参数填写</h2><span class="line"></span><span class="hint">选择券档位或填自定义折扣，自动计算</span><span class="demo-row"><button class="demo-btn" id="btnDemo">现货示例</button><button class="demo-btn" id="btnDemoDep">定金示例</button></span></div>
+  <div class="err-bar" id="errBar" style="display:none"></div>
+  <div class="tips" style="margin-bottom:14px">计算顺序：直播到手价 × 店铺优惠折扣 或 − 店铺优惠（二选一）→ − 主播折扣券 → ×88VIP消费券 → ×加补券 → ×88VIP95折 → 免定卡减免定金（勾选时）→ ×购物金 → −买返红包 − 直播间积分</div>
+
+  <div class="fs">
+    <div class="fs-t">基础信息</div>
+    <div class="form-grid">
+      <div class="field span2 zb-row">
+        <div class="field"><label title="商品页主图左下角的价格，多件商品凑单时填合计总额">直播到手价（商品页主图左下角）<span class="tip">必填</span></label><input type="text" id="fBase" inputmode="decimal" placeholder="如 399"></div>
+        <div class="field"><label title="预售商品先付的定金，没有填 0">定金</label><input type="text" id="fDep" inputmode="decimal" placeholder="如 80"></div>
+        <div class="field"><label class="check" title="有免定卡权益时勾选，从尾款中减免定金"><input type="checkbox" id="fFree"> <span>使用免定卡</span><span class="ck-note">定金立减</span></label></div>
+      </div>
+      <div class="field span2 zb-row">
+        <div class="field"><label title="主播直播间的折扣券，没有选不使用">主播折扣券<span class="tip">仅现货可用，不抵尾款</span></label><select id="fZb"><option value="none">不使用</option></select></div>
+        <div class="field"><label title="如 9 折填 0.9、8.5 折填 0.85">自定义主播券折扣<span class="tip">与选券二选一</span></label><input type="number" id="fZbCustom" min="0" max="1" step="0.0001" placeholder="如 0.85"></div>
+        <div class="field"><label title="主播券最多抵扣的金额，默认 100">主播券上限抵扣<span class="tip">默认100元，其他需手动修改</span></label><input type="text" id="fZbCap" inputmode="decimal" placeholder="100" value="100"></div>
+      </div>
+      <div class="field"><label title="店铺优惠券/立减金额，没有填 0">店铺优惠<span class="tip">固定金额 · 二选一</span></label><input type="text" id="fShop" inputmode="decimal" placeholder="0" value="0"></div>
+      <div class="field"><label title="店铺折扣活动，如店铺 9 折填 0.9，没有留空">自定义店铺优惠折扣<span class="tip">如 0.9 · 二选一</span></label><input type="number" id="fShopRate" min="0" max="1" step="0.0001" placeholder="如 0.9"></div>
+    </div>
+  </div>
+
+  <div class="fs">
+    <div class="fs-t">优惠券</div>
+    <div class="form-grid">
+      <div class="field"><label title="品类券，按实际领到的选，没有选不使用">加补券（美妆/健康/服饰/运动）</label><select id="fJb"><option value="none">不使用</option></select></div>
+      <div class="field"><label title="如 1000-140 券填 0.86">自定义加补券折扣<span class="tip">与选券二选一</span></label><input type="number" id="fJbCustom" min="0" max="1" step="0.0001" placeholder="如 0.86"></div>
+      <div class="field span2 zb-row">
+        <div class="field"><label title="88VIP 会员券，按订单金额选档位，没有选不使用">88VIP消费券</label><select id="fXf"><option value="none">不使用</option></select></div>
+        <div class="field"><label title="如 4500-675 券填 0.85">自定义消费券折扣<span class="tip">与选券二选一</span></label><input type="number" id="fXfCustom" min="0" max="1" step="0.0001" placeholder="如 0.85"></div>
+        <div class="field"><label class="check" title="有 88VIP 95 折权益就勾选"><input type="checkbox" id="fVip"> <span>88VIP95折</span><span class="ck-note">会员95折</span></label></div>
+      </div>
+      <div class="rec span2" id="xfRec"></div>
+    </div>
+  </div>
+
+  <div class="fs">
+    <div class="fs-t">购物金与抵扣</div>
+    <div class="form-grid">
+      <div class="field"><label title="店铺充值购物金，如充5000得5600，没有选不使用">购物金</label><select id="fGj"><option value="none">不使用</option></select></div>
+      <div class="field"><label title="如充5000得5600 填 0.892">自定义购物金折扣<span class="tip">与选券二选一</span></label><input type="number" id="fGjCustom" min="0" max="1" step="0.0001" placeholder="如 0.93"></div>
+      <div class="field"><label title="付款后返的红包金额，没有填 0">买返红包</label><input type="text" id="fBack" inputmode="decimal" placeholder="0" value="0"></div>
+      <div class="field"><label title="直播间积分抵扣，1积分=1元，没有填 0">直播间积分抵扣（1积分=1元）</label><input type="text" id="fPts" inputmode="decimal" placeholder="0" value="0"></div>
+    </div>
+  </div>
+
+  <div class="tips" style="margin-top:14px">
+    <b>口径提醒：</b>
+    <span class="tl">① 结果为「免定卡 + 凑满券档 + 充值购物金」的理想价，属偏乐观的参考值</span>
+    <span class="tl">② 条件未满足时，实付会高于理想价，这是正常现象，解释前先核对是否都满足</span>
+    <span class="tl">③ 主播折扣券仅现货可用，不抵尾款，勾选后会自动取消免定卡，请先确认是现货</span>
+  </div>
+</div>
+</div><!-- /col-main -->
+
+<!-- ===== 2 计算结果 ===== -->
+<div class="col-side">
+<div class="card">
+  <div class="sec-h"><span class="num">2</span><h2>计算结果</h2><span class="line"></span></div>
+  <div class="res-grid">
+    <div class="final">
+      <div class="f-label">理想到手价（免定 / 极致凑单口径）</div>
+      <div class="f-tags" id="resTags"></div>
+      <div class="f-num" id="resFinal" title="点击复制理想到手价"><small>¥</small>—</div>
+      <div class="f-break" id="fBreak"></div>
+      <div class="f-note" id="resNote">填写直播到手价后自动计算</div>
+      <button class="btn primary" id="btnCopy">复制计算结果</button>
+    </div>
+    <div class="d-panel" id="dPanel">
+      <div class="d-t">计算明细</div>
+      <div class="f-formula"><span class="f-tag">完整计算式</span><span id="resFormulaText"></span></div>
+      <div class="steps" id="resSteps"></div>
+      <div class="final-row" id="resFinalRow"></div>
+    </div>
+  </div>
+
+  <div class="verify">
+    <div class="v-t">校验实付金额</div>
+    <div class="v-row">
+      <input type="text" id="vPaid" inputmode="decimal" placeholder="输入用户实付金额或副标题价">
+    </div>
+    <div class="v-res" id="vRes" style="display:none"></div>
+  </div>
+
+  <div class="actions">
+    <button class="btn ghost" id="btnReset">重置参数</button>
+  </div>
+</div>
+</div><!-- /col-side -->
+</div><!-- /layout -->
+
+<!-- ===== 3 券表速查 ===== -->
+<div class="card">
+  <div class="sec-h"><span class="num">3</span><h2>券表速查</h2><span class="line"></span><span class="hint">点击展开</span></div>
+
+  <details class="coupon">
+    <summary>加补券（美妆/健康/服饰/运动）<span class="cnt">16档</span><span class="arrow"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M9 5l7 7-7 7"/></svg></span></summary>
+    <div class="body">
+    <table class="ref-table">
+      <thead><tr><th style="width:34%">类别</th><th>档位</th><th style="width:22%">折扣</th></tr></thead>
+      <tbody>
+        <tr><td class="grp" rowspan="3">美妆券加补券</td><td>200-20</td><td class="r" data-rate="0.9">0.9</td></tr>
+        <tr><td>1000-140</td><td class="r" data-rate="0.86">0.86</td></tr>
+        <tr><td>2000-280</td><td class="r" data-rate="0.86">0.86</td></tr>
+        <tr><td class="grp" rowspan="5">健康券加补券</td><td>100-5</td><td class="r" data-rate="0.95">0.95</td></tr>
+        <tr><td>200-10</td><td class="r" data-rate="0.95">0.95</td></tr>
+        <tr><td>400-30</td><td class="r" data-rate="0.925">0.925</td></tr>
+        <tr><td>500-40</td><td class="r" data-rate="0.92">0.92</td></tr>
+        <tr><td>1500-120</td><td class="r" data-rate="0.92">0.92</td></tr>
+        <tr><td class="grp" rowspan="4">服饰券加补券</td><td>99-12</td><td class="r" data-rate="0.878787">0.878787</td></tr>
+        <tr><td>299-30</td><td class="r" data-rate="0.899665">0.899665</td></tr>
+        <tr><td>599-60</td><td class="r" data-rate="0.899833">0.899833</td></tr>
+        <tr><td>2000-200</td><td class="r" data-rate="0.9">0.9</td></tr>
+        <tr><td class="grp" rowspan="4">运动券加补券</td><td>100-12</td><td class="r" data-rate="0.88">0.88</td></tr>
+        <tr><td>300-36</td><td class="r" data-rate="0.88">0.88</td></tr>
+        <tr><td>700-84</td><td class="r" data-rate="0.88">0.88</td></tr>
+        <tr><td>2000-300</td><td class="r" data-rate="0.85">0.85</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </details>
+
+  <details class="coupon">
+    <summary>88VIP消费券<span class="cnt">16档</span><span class="arrow"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M9 5l7 7-7 7"/></svg></span></summary>
+    <div class="body">
+    <table class="ref-table">
+      <thead><tr><th>档位</th><th>折扣</th><th>档位</th><th>折扣</th></tr></thead>
+      <tbody>
+        <tr><td>480-60</td><td class="r" data-rate="0.875">0.875</td><td>2500-370</td><td class="r" data-rate="0.852">0.852</td></tr>
+        <tr><td>600-80</td><td class="r" data-rate="0.8667">0.8667</td><td>3000-450</td><td class="r" data-rate="0.85">0.85</td></tr>
+        <tr><td>800-110</td><td class="r" data-rate="0.8625">0.8625</td><td>3500-525</td><td class="r" data-rate="0.85">0.85</td></tr>
+        <tr><td>1000-140</td><td class="r" data-rate="0.86">0.86</td><td>4000-600</td><td class="r" data-rate="0.85">0.85</td></tr>
+        <tr><td>1500-220</td><td class="r" data-rate="0.8533">0.8533</td><td>4500-675</td><td class="r" data-rate="0.85">0.85</td></tr>
+        <tr><td>1800-265</td><td class="r" data-rate="0.8528">0.8528</td><td>5000-750</td><td class="r" data-rate="0.85">0.85</td></tr>
+        <tr><td>2200-325</td><td class="r" data-rate="0.8523">0.8523</td><td>6000-900</td><td class="r" data-rate="0.85">0.85</td></tr>
+        <tr><td>7000-1050</td><td class="r" data-rate="0.85">0.85</td><td>8000-1200</td><td class="r" data-rate="0.85">0.85</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </details>
+
+  <details class="coupon">
+    <summary>购物金<span class="cnt">14档</span><span class="arrow"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M9 5l7 7-7 7"/></svg></span></summary>
+    <div class="body">
+    <table class="ref-table">
+      <thead><tr><th>档位</th><th>折扣</th><th>档位</th><th>折扣</th></tr></thead>
+      <tbody>
+        <tr><td>充485得500</td><td class="r" data-rate="0.97">0.97</td><td>充1500得1560</td><td class="r" data-rate="0.962">0.962</td></tr>
+        <tr><td>充500得525</td><td class="r" data-rate="0.9524">0.9524</td><td>充1500得1580</td><td class="r" data-rate="0.9494">0.9494</td></tr>
+        <tr><td>充950得1000</td><td class="r" data-rate="0.95">0.95</td><td>充2000得2150</td><td class="r" data-rate="0.9302">0.9302</td></tr>
+        <tr><td>充1000得1050</td><td class="r" data-rate="0.9524">0.9524</td><td>充2500得2650</td><td class="r" data-rate="0.9434">0.9434</td></tr>
+        <tr><td>充1000得1060</td><td class="r" data-rate="0.9434">0.9434</td><td>充3800得3900</td><td class="r" data-rate="0.9744">0.9744</td></tr>
+        <tr><td>充1000得1080</td><td class="r" data-rate="0.9259">0.9259</td><td>充5000得5600</td><td class="r" data-rate="0.892">0.892</td></tr>
+        <tr><td>充1500得1530</td><td class="r" data-rate="0.981">0.981</td><td>充10000送500</td><td class="r" data-rate="0.952">0.952</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </details>
+</div>
+
+<footer>计算结果为参考口径，最终以订单实际结算为准</footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ===== 券表数据（来源：飞书文档更新，加补券分美妆/健康/服饰/运动，消费券16档）===== */
+var XF = [
+  {label:"480-60（0.875）", rate:0.875},
+  {label:"600-80（0.8667）", rate:0.8667},
+  {label:"800-110（0.8625）", rate:0.8625},
+  {label:"1000-140（0.86）", rate:0.86},
+  {label:"1500-220（0.8533）", rate:0.8533},
+  {label:"1800-265（0.8528）", rate:0.8528},
+  {label:"2200-325（0.8523）", rate:0.8523},
+  {label:"2500-370（0.852）", rate:0.852},
+  {label:"3000-450（0.85）", rate:0.85},
+  {label:"3500-525（0.85）", rate:0.85},
+  {label:"4000-600（0.85）", rate:0.85},
+  {label:"4500-675（0.85）", rate:0.85},
+  {label:"5000-750（0.85）", rate:0.85},
+  {label:"6000-900（0.85）", rate:0.85},
+  {label:"7000-1050（0.85）", rate:0.85},
+  {label:"8000-1200（0.85）", rate:0.85}
+];
+var JB = [
+  {group:"美妆券加补券", items:[
+    {label:"200-20（0.9）", rate:0.9},
+    {label:"1000-140（0.86）", rate:0.86},
+    {label:"2000-280（0.86）", rate:0.86}
+  ]},
+  {group:"健康券加补券", items:[
+    {label:"100-5（0.95）", rate:0.95},
+    {label:"200-10（0.95）", rate:0.95},
+    {label:"400-30（0.925）", rate:0.925},
+    {label:"500-40（0.92）", rate:0.92},
+    {label:"1500-120（0.92）", rate:0.92}
+  ]},
+  {group:"服饰券加补券", items:[
+    {label:"99-12（0.878787）", rate:0.878787},
+    {label:"299-30（0.899665）", rate:0.899665},
+    {label:"599-60（0.899833）", rate:0.899833},
+    {label:"2000-200（0.9）", rate:0.9}
+  ]},
+  {group:"运动券加补券", items:[
+    {label:"100-12（0.88）", rate:0.88},
+    {label:"300-36（0.88）", rate:0.88},
+    {label:"700-84（0.88）", rate:0.88},
+    {label:"2000-300（0.85）", rate:0.85}
+  ]}
+];
+var JB_FLAT = (function(){
+  var arr = [];
+  JB.forEach(function(g){ g.items.forEach(function(it){ arr.push({label:g.group[0]+" "+it.label, rate:it.rate, g:g.group}); }); });
+  return arr;
+})();
+var ZB = [
+  {label:"9折（0.9）", rate:0.9},
+  {label:"8.5折（0.85）", rate:0.85}
+];
+var GJ = [
+  {label:"充485得500（0.97）", rate:0.97},
+  {label:"充500得525（0.9524）", rate:0.9524},
+  {label:"充950得1000（0.95）", rate:0.95},
+  {label:"充1000得1050（0.9524）", rate:0.9524},
+  {label:"充1000得1060（0.9434）", rate:0.9434},
+  {label:"充1000得1080（0.9259）", rate:0.9259},
+  {label:"充1500得1530（0.981）", rate:0.981},
+  {label:"充1500得1560（0.962）", rate:0.962},
+  {label:"充1500得1580（0.9494）", rate:0.9494},
+  {label:"充2000得2150（0.9302）", rate:0.9302},
+  {label:"充2500得2650（0.9434）", rate:0.9434},
+  {label:"充3800得3900（0.9744）", rate:0.9744},
+  {label:"充5000得5600（0.892）", rate:0.892},
+  {label:"充10000送500（0.952）", rate:0.952}
+];
+
+/* ===== 状态与DOM ===== */
+var $ = function(id){ return document.getElementById(id); };
+
+function fillSelect(sel, arr, grouped){
+  var html = '<option value="none">不使用</option>';
+  var gi = 0;
+  if(grouped){
+    arr.forEach(function(g){
+      html += '<optgroup label="'+g.group+'">';
+      g.items.forEach(function(t){
+        html += '<option value="'+gi+'">'+t.label+'</option>';
+        gi++;
+      });
+      html += '</optgroup>';
+    });
+  } else {
+    arr.forEach(function(t,i){
+      html += '<option value="'+i+'">'+t.label+'</option>';
+    });
+  }
+  sel.innerHTML = html;
+}
+
+function num(v){ var x = parseFloat(String(v).replace(/[^\d.]/g,"")); return isFinite(x) ? x : 0; }
+function fmtR(n){ return String(parseFloat(n.toFixed(4))); }
+function fmtT(n){ var neg=n<0; var s=String(Math.abs(Math.round(n*100)/100)).replace(/\B(?=(\d{3})+(?!\d))/g,","); return (neg?"-":"")+s; }
+function fmtTF(n){ var neg=n<0; var s=String(Math.abs(Math.round(n*100)/100)).replace(/\B(?=(\d{3})+(?!\d))/g,","); return (neg?"-":"")+s; }
+
+function currentParams(){
+  return {
+    base: num($("fBase").value),
+    dep: num($("fDep").value),
+    free: $("fFree").checked,
+    shop: num($("fShop").value),
+    shopRate: num($("fShopRate").value),
+    xfIdx: $("fXf").value === "none" ? null : parseInt($("fXf").value,10),
+    xfCustom: num($("fXfCustom").value),
+    jbIdx: $("fJb").value === "none" ? null : parseInt($("fJb").value,10),
+    jbCustom: num($("fJbCustom").value),
+    vip: $("fVip").checked,
+    gjIdx: $("fGj").value === "none" ? null : parseInt($("fGj").value,10),
+    gjCustom: num($("fGjCustom").value),
+    zbIdx: $("fZb").value === "none" ? null : parseInt($("fZb").value,10),
+    zbCustom: num($("fZbCustom").value),
+    zbCap: num($("fZbCap").value),
+    back: num($("fBack").value),
+    pts: num($("fPts").value)
+  };
+}
+
+function compute(p){
+  var zbRate = p.zbCustom>0 ? p.zbCustom : (p.zbIdx!=null ? ZB[p.zbIdx].rate : null);
+  var shopRate = p.shopRate>0 ? p.shopRate : null;
+  var shopAmt = p.shop>0 ? p.shop : 0;
+  var baseAfterShop = p.base;
+  if(shopRate!=null){ baseAfterShop = p.base*shopRate; }
+  else if(shopAmt>0){ baseAfterShop = p.base - shopAmt; }
+  var zbRed = 0, base2 = baseAfterShop;
+  if(zbRate!=null){
+    var cap = p.zbCap>0 ? p.zbCap : 0;
+    zbRed = Math.min(baseAfterShop*(1-zbRate), cap>0?cap:Infinity);
+    base2 = baseAfterShop - zbRed;
+  }
+  var xfRate = p.xfCustom>0 ? p.xfCustom : (p.xfIdx!=null ? XF[p.xfIdx].rate : null);
+  var jbRate = p.jbCustom>0 ? p.jbCustom : (p.jbIdx!=null ? JB_FLAT[p.jbIdx].rate : null);
+  var vipRate = p.vip ? 0.95 : null;
+  var gjRate = p.gjCustom>0 ? p.gjCustom : (p.gjIdx!=null ? GJ[p.gjIdx].rate : null);
+  var subtotal = base2;
+  var afterXf = xfRate!=null ? subtotal*xfRate : subtotal;
+  var afterJb = jbRate!=null ? afterXf*jbRate : afterXf;
+  var afterVip = vipRate!=null ? afterJb*vipRate : afterJb;
+  var afterDep = p.free ? (afterVip - p.dep) : afterVip;
+  var afterGj = gjRate!=null ? afterDep*gjRate : afterDep;
+  var final = afterGj - p.back - p.pts;
+  return {zbRate:zbRate, zbRed:zbRed, shopRate:shopRate, shopAmt:shopAmt, baseAfterShop:baseAfterShop, afterShopDisc:baseAfterShop, base2:base2, xfRate:xfRate, jbRate:jbRate, vipRate:vipRate, gjRate:gjRate, subtotal:subtotal, afterXf:afterXf, afterJb:afterJb, afterVip:afterVip, afterDep:afterDep, afterGj:afterGj, final:final};
+}
+
+function zhe(r){ var z=Math.round(r*100)/10; return (z%1===0?String(z):z.toFixed(1)); }
+function formatMoney(el){
+  var raw = el.value.replace(/[^\d.]/g,"");
+  var parts = raw.split(".");
+  if(parts.length>2){ raw = parts[0]+"."+parts.slice(1).join(""); parts = raw.split("."); }
+  var int = parts[0].replace(/^0+(?=\d)/,"").replace(/\B(?=(\d{3})+(?!\d))/g,",");
+  var out = parts.length>1 ? int+"."+(parts[1]||"").slice(0,2) : int;
+  if(el.value!==out){ el.value = out; try{ el.setSelectionRange(out.length,out.length); }catch(e){} }
+}
+function markErr(id,on){ $(id).classList.toggle("err",on); }
+function validate(){
+  var errs = [];
+  var num = function(id){ return parseFloat(String($(id).value).replace(/[^\d.]/g,"")); };
+  var isNum = function(v){ return isFinite(v); };
+  var b = num("fBase");
+  markErr("fBase", isNum(b) && b<0);
+  if(isNum(b) && b<0){ errs.push("直播到手价不能为负数"); }
+  var dep = num("fDep");
+  markErr("fDep", isNum(dep) && dep<0);
+  if(isNum(dep) && dep<0){ errs.push("定金不能为负数"); }
+  if(isNum(b) && b>0 && isNum(dep) && dep>0 && dep>b){
+    markErr("fDep", true);
+    errs.push("定金 ¥"+fmtT(dep)+" 大于直播到手价 ¥"+fmtT(b));
+  }
+  [["fShop","店铺优惠"],["fBack","买返红包"],["fPts","直播间积分"]].forEach(function(p){
+    var v = num(p[0]);
+    markErr(p[0], isNum(v) && v<0);
+    if(isNum(v) && v<0){ errs.push(p[1]+"不能为负数"); }
+  });
+  var shopAmt = num("fShop");
+  if(isNum(shopAmt) && isNum(b) && b>0 && shopAmt>=b){
+    markErr("fShop", true);
+    errs.push("店铺优惠 ¥"+fmtT(shopAmt)+" 不能大于或等于直播到手价 ¥"+fmtT(b));
+  }
+  [["fJbCustom","自定义加补券折扣","0.86"],["fXfCustom","自定义消费券折扣","0.85"],["fGjCustom","自定义购物金折扣","0.93"],["fZbCustom","自定义主播券折扣","0.85"],["fShopRate","自定义店铺优惠折扣","0.9"]].forEach(function(p){
+    var v = num(p[0]);
+    markErr(p[0], isNum(v) && (v<0 || v>1));
+    if(isNum(v) && (v<0 || v>1)){ errs.push(p[1]+"需在 0~1 之间（如 "+p[2]+"）"); }
+  });
+  var cap = num("fZbCap");
+  markErr("fZbCap", isNum(cap) && cap<0);
+  if(isNum(cap) && cap<0){ errs.push("主播券上限抵扣不能为负数"); }
+  var bar = $("errBar");
+  if(errs.length){
+    bar.style.display = "";
+    bar.textContent = "请检查：" + errs.join("。");
+  } else {
+    bar.style.display = "none";
+    bar.textContent = "";
+  }
+}
+function xfReco(sub){
+  if(!(sub>0)){ return ""; }
+  var maxD=null, near=null, nearGap=0;
+  for(var i=0;i<XF.length;i++){
+    var f = parseFloat(XF[i].label);
+    if(maxD==null || XF[i].rate<maxD.rate){ maxD=XF[i]; }
+    if(f>sub && (near==null || f<parseFloat(near.label))){ near=XF[i]; nearGap=f-sub; }
+  }
+  var html = '<b>凑单提示：</b><span class="rec-tip">点任一行可直接填入该档位</span>';
+  if(maxD){
+    var maxGap = Math.max(0, parseFloat(maxD.label)-sub);
+    var maxTxt = maxGap>0 ? "再凑 ¥"+fmtTF(maxGap) : "已满足档位";
+    html += '<span class="rec-item s1" data-i="'+XF.indexOf(maxD)+'"><span class="tag-i">1</span>推荐凑单（最大折扣）：'+maxD.label+'，'+maxTxt+'</span>';
+  }
+  if(near && XF.indexOf(near)!==XF.indexOf(maxD)){
+    html += '<span class="rec-item s2" data-i="'+XF.indexOf(near)+'"><span class="tag-i">2</span>稍高一档：'+near.label+'，再凑 ¥'+fmtTF(nearGap)+'</span>';
+  }
+  return html;
+}
+
+/* 生成"完整计算式"：只包含使用到的环节，带券档位名，数学上等价于 compute() */
+function buildFormula(p, c){
+  if(!(p.base>0)){ return ""; }
+  var expr = fmtTF(p.base);
+  if(c.shopRate!=null){ expr += " × "+fmtR(c.shopRate)+"（店铺优惠折扣）"; }
+  else if(p.shop>0){ expr = "（"+expr+" − "+fmtTF(p.shop)+"（店铺优惠））"; }
+  if(c.zbRate!=null){
+    var capTxt = p.zbCap>0 ? "，上限"+fmtTF(p.zbCap) : "";
+    expr = "（"+expr+" − "+fmtTF(c.zbRed)+"（主播折扣券"+zhe(c.zbRate)+"折"+capTxt+"））";
+  }
+  if(c.xfRate!=null){
+    var tag = p.xfCustom>0 ? "自定义" : XF[p.xfIdx].label.replace(/（.*）$/,"");
+    expr += " × "+fmtR(c.xfRate)+"（"+tag+"消费券）";
+  }
+  if(c.jbRate!=null){
+    var tag = p.jbCustom>0 ? "自定义" : JB_FLAT[p.jbIdx].label.replace(/（.*）$/,"").replace(/ /g,"");
+    expr += " × "+fmtR(c.jbRate)+"（"+tag+"加补券）";
+  }
+  if(c.vipRate!=null){ expr += " × 0.95（88VIP95折）"; }
+  if(p.free && p.dep>0){ expr += " − "+fmtTF(p.dep)+"（免定卡减免）"; }
+  if(c.gjRate!=null){
+    var tag = p.gjCustom>0 ? "自定义" : GJ[p.gjIdx].label.replace(/（.*）$/,"");
+    expr = "（"+expr+"） × "+fmtR(c.gjRate)+"（"+tag+"购物金）";
+  }
+  if(p.back>0){ expr += " − "+fmtTF(p.back)+"（买返红包）"; }
+  if(p.pts>0){ expr += " − "+fmtTF(p.pts)+"（直播间积分）"; }
+  return expr + " = " + fmtTF(c.final);
+}
+
+function render(){
+  var p = currentParams();
+  var c = compute(p);
+  var steps = [];
+  var okBase = p.base>0;
+
+  if(!okBase){
+    $("resFinal").innerHTML = '<span class="f-guide">填好直播到手价<br>这里自动显示理想到手价</span>';
+    $("resNote").textContent = "直播到手价 = 定金 + 尾款（多件凑单填合计）";
+    $("dPanel").style.display = "none";
+    $("resSteps").innerHTML = "";
+    $("resFinalRow").innerHTML = "";
+    $("resFormulaText").textContent = "";
+    $("resTags").innerHTML = "";
+    $("xfRec").innerHTML = "";
+    $("fBreak").innerHTML = "";
+    $("fBreak").style.display = "none";
+    $("vRes").style.display = "none";
+    validate();
+    return;
+  }
+  if(c.shopRate!=null){ steps.push({k:"店铺优惠"+zhe(c.shopRate)+"折", v:fmtT(c.baseAfterShop), r:fmtT(p.base)+"×"+fmtR(c.shopRate), d:p.base-c.baseAfterShop}); }
+  else if(p.shop>0){ steps.push({k:"店铺优惠", v:fmtT(c.baseAfterShop), r:"直播价"+fmtT(p.base)+" − "+fmtTF(p.shop), d:p.shop}); }
+  if(c.zbRate!=null){
+    var capTxt = p.zbCap>0 ? "（上限"+fmtTF(p.zbCap)+"）" : "";
+    steps.push({k:"主播折扣券"+zhe(c.zbRate)+"折", v:fmtT(c.base2), r:fmtT(c.baseAfterShop)+"×"+fmtR(c.zbRate)+"，减免"+fmtT(c.zbRed)+capTxt, d:c.zbRed});
+  }
+  if(c.shopRate==null && !(p.shop>0) && c.zbRate==null){ steps.push({k:"直播到手价", v:fmtT(c.subtotal), r:"", d:0}); }
+  if(c.xfRate!=null){ steps.push({k:"消费券"+zhe(c.xfRate)+"折", v:fmtT(c.afterXf), r:fmtT(c.subtotal)+"×"+fmtR(c.xfRate), d:c.subtotal-c.afterXf}); }
+  if(c.jbRate!=null){
+    if(p.jbCustom>0){ steps.push({k:"加补券"+zhe(c.jbRate)+"折", v:fmtT(c.afterJb), r:"自定义 "+fmtT(c.afterXf)+"×"+fmtR(c.jbRate), d:c.afterXf-c.afterJb}); }
+    else { steps.push({k:"加补券"+zhe(c.jbRate)+"折", v:fmtT(c.afterJb), r:JB_FLAT[p.jbIdx].label+"，"+fmtT(c.afterXf)+"×"+fmtR(c.jbRate), d:c.afterXf-c.afterJb}); }
+  }
+  if(c.vipRate!=null){ steps.push({k:"88VIP95折", v:fmtT(c.afterVip), r:fmtT(c.afterJb)+"×0.95", d:c.afterJb-c.afterVip}); }
+  if(p.free && p.dep>0){ steps.push({k:"免定卡减免", v:fmtT(c.afterDep), r:"-"+fmtT(p.dep), d:p.dep}); }
+  if(c.gjRate!=null){ steps.push({k:"购物金"+zhe(c.gjRate)+"折", v:fmtT(c.afterGj), r:fmtT(c.afterDep)+"×"+fmtR(c.gjRate), d:c.afterDep-c.afterGj}); }
+  var extra = [];
+  if(p.back>0){ extra.push("买返红包"+fmtT(p.back)); }
+  if(p.pts>0){ extra.push("积分"+fmtT(p.pts)); }
+  if(!p.free && p.dep>0){ extra.push("定金"+fmtT(p.dep)+" 未用免定卡减免"); }
+  steps.push({k:"理想到手价", v:fmtT(c.final), r:extra.length?"含"+extra.join("、"):"", hl:true, d:p.base-c.final});
+
+  $("resFinal").innerHTML = "<small>¥</small>"+fmtT(c.final);
+  $("dPanel").style.display = "block";
+  $("resFormulaText").textContent = buildFormula(p, c);
+
+  var tags = [];
+  tags.push({k:"免定卡", on:p.free});
+  tags.push({k:"主播折扣券", on:c.zbRate!=null});
+  tags.push({k:"消费券", on:c.xfRate!=null});
+  tags.push({k:"加补券", on:c.jbRate!=null});
+  tags.push({k:"88VIP95折", on:c.vipRate!=null});
+  tags.push({k:"购物金", on:c.gjRate!=null});
+  $("resTags").innerHTML = tags.map(function(t){ return '<span class="tag'+(t.on?" use":" off")+'">'+t.k+'</span>'; }).join("");
+
+  $("xfRec").innerHTML = xfReco(c.subtotal);
+
+  var n = [];
+  if(!p.free){ n.push("免定卡未勾选——请确认用户是否使用免定卡"); }
+  if(c.zbRate!=null && p.dep>0){ n.push("主播折扣券仅现货可用，不抵尾款，请核对是否同时填写定金"); }
+  if(p.gjIdx==null && p.gjCustom<=0){ n.push("未使用购物金——未充值店铺购物金则实付更高"); }
+  $("resNote").textContent = n.join("。");
+  var hlStep = null;
+  steps.forEach(function(s){ if(s.hl){ hlStep = s; } });
+  var rows = steps.filter(function(s){ return !s.hl; });
+  $("resSteps").innerHTML = rows.map(function(s,i){
+    var dc = s.d>0 ? '<span class="dc">优惠 ¥'+fmtT(s.d)+'</span>' : '<span class="dc"></span>';
+    return '<div class="step"><span class="idx">'+(i+1)+'</span><span class="nm">'+s.k+'</span><span class="rate">'+s.r+'</span>'+dc+'<span class="vl">¥'+s.v+'</span></div>';
+  }).join("");
+  $("resFinalRow").innerHTML = hlStep ? '<div class="step hl"><span class="idx"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3"><path d="M4 12.5l5 5L20 6.5"/></svg></span><span class="nm">'+hlStep.k+'<span class="rate">'+hlStep.r+'</span></span><span class="dc">共优惠 ¥'+fmtT(hlStep.d)+'</span><span class="sep"></span><span class="vl">¥'+hlStep.v+'</span></div>' : '';
+  renderBreak(steps);
+
+  validate();
+  renderVerify();
+}
+
+function renderBreak(steps){
+  var el = $("fBreak");
+  var parts = steps.filter(function(s){ return !s.hl && s.d>0; });
+  var total = 0;
+  parts.forEach(function(s){ total += s.d; });
+  if(parts.length===0 || !(total>0)){
+    el.innerHTML = "";
+    el.style.display = "none";
+    return;
+  }
+  var warm = ["#E23E2B","#E8572B","#ED7630","#F0953C","#F0A95B","#C4321F","#8E4A2F"];
+  var colorOf = function(k,i){
+    if(k.indexOf("买返")>=0 || k.indexOf("积分")>=0 || k.indexOf("红包")>=0){ return "#8E95A8"; }
+    return warm[i%warm.length];
+  };
+  var html = '<div class="f-bar">';
+  parts.forEach(function(s,i){
+    var c = colorOf(s.k,i);
+    html += '<span style="width:'+(s.d/total*100).toFixed(2)+'%;background:'+c+'" title="'+s.k+' ¥'+fmtT(s.d)+'"></span>';
+  });
+  html += '</div><div class="f-leg">';
+  parts.forEach(function(s,i){
+    var c = colorOf(s.k,i);
+    html += '<span class="f-li"><i style="background:'+c+'"></i>'+s.k+' <b>¥'+fmtT(s.d)+'</b></span>';
+  });
+  html += '</div>';
+  el.innerHTML = html;
+  el.style.display = "";
+}
+
+function renderVerify(){
+  var p = currentParams();
+  var c = compute(p);
+  var final = c.final;
+  var v = $("vPaid").value;
+  var box = $("vRes");
+  if(v==="" || isNaN(parseFloat(v)) || !(p.base>0)){
+    box.style.display = "none";
+    return;
+  }
+  var paid = parseFloat(String(v).replace(/[^\d.]/g,""));
+  var diff = paid - final;
+  var ad = Math.abs(diff);
+  box.style.display = "block";
+  if(ad < 1){
+    box.className = "v-res ok";
+    box.innerHTML = "实付 <b>¥"+fmtT(paid)+"</b> 与理想价一致";
+  } else if(diff > 0){
+    box.className = "v-res hi";
+    box.innerHTML = "实付 <b>¥"+fmtT(paid)+"</b> 比理想价高 <b>¥"+fmtT(diff)+"</b>，未满足部分优惠条件，建议核对付款明细";
+  } else {
+    box.className = "v-res lo";
+    box.innerHTML = "实付 <b>¥"+fmtT(paid)+"</b> 比理想价低 <b>¥"+fmtT(Math.abs(diff))+"</b>，可能存在额外优惠或口径差异";
+  }
+}
+
+/* ===== 事件 ===== */
+["fBase","fDep","fShop","fBack","fPts","fZbCap","vPaid"].forEach(function(id){
+  $(id).addEventListener("input", function(){ formatMoney($(id)); });
+});
+["fBase","fDep","fShop","fShopRate","fBack","fPts","fGjCustom","fXfCustom","fJbCustom","fZbCustom","fZbCap"].forEach(function(id){
+  $(id).addEventListener("input", render);
+});
+["fXf","fJb","fVip","fGj","fZb"].forEach(function(id){
+  $(id).addEventListener("change", render);
+});
+/* 防呆：券档位与自定义折扣二选一，避免两者同时生效 */
+function bindExclusive(selId, cusId){
+  var sel = $(selId), cus = $(cusId);
+  sel.addEventListener("change", function(){
+    if(sel.value !== "none" && String(cus.value).trim() !== ""){ cus.value = ""; }
+    render();
+  });
+  cus.addEventListener("input", function(){
+    var v = parseFloat(String(cus.value).replace(/[^\d.]/g,""));
+    if(isFinite(v) && v > 0 && sel.value !== "none"){ sel.value = "none"; }
+    render();
+  });
+}
+bindExclusive("fZb","fZbCustom");
+bindExclusive("fJb","fJbCustom");
+bindExclusive("fXf","fXfCustom");
+bindExclusive("fGj","fGjCustom");
+function bindExclusiveInputs(aId, bId){
+  var a = $(aId), b = $(bId);
+  a.addEventListener("input", function(){
+    var v = parseFloat(String(a.value).replace(/[^\d.]/g,""));
+    if(isFinite(v) && v > 0 && String(b.value).trim() !== ""){ b.value = ""; }
+    render();
+  });
+  b.addEventListener("input", function(){
+    var v = parseFloat(String(b.value).replace(/[^\d.]/g,""));
+    if(isFinite(v) && v > 0 && String(a.value).trim() !== ""){ a.value = ""; }
+    render();
+  });
+}
+bindExclusiveInputs("fShop","fShopRate");
+$("fFree").addEventListener("change", render);
+$("fZb").addEventListener("change", function(){ if($("fZb").value!=="none" && $("fFree").checked){ $("fFree").checked = false; } render(); });
+$("fZbCustom").addEventListener("input", function(){ if(parseFloat(String($("fZbCustom").value).replace(/[^\d.]/g,""))>0 && $("fFree").checked){ $("fFree").checked = false; } render(); });
+$("vPaid").addEventListener("input", renderVerify);
+$("xfRec").addEventListener("click", function(e){
+  var it = e.target.closest ? e.target.closest(".rec-item") : null;
+  if(!it || !it.getAttribute("data-i")){ return; }
+  $("fXf").value = it.getAttribute("data-i");
+  $("fXfCustom").value = "";
+  render();
+});
+$("btnCopy").addEventListener("click", function(){
+  var p = currentParams();
+  var c = compute(p);
+  if(!(p.base>0)){ markErr("fBase", true); toast("请先填写直播到手价"); return; }
+  var formula = buildFormula(p, c);
+  var txt = "【双11凑单计算】理想到手价 ¥"+fmtT(c.final)+"\n"+formula;
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(function(){ toast("已复制计算结果"); }, function(){ fallbackCopy(txt); });
+  } else { fallbackCopy(txt); }
+});
+$("resFinal").addEventListener("click", function(){
+  var p = currentParams();
+  var c = compute(p);
+  if(!(p.base>0)){ markErr("fBase", true); toast("请先填写直播到手价"); return; }
+  var txt = "¥"+fmtT(c.final);
+  var done = function(){ toast("已复制到手价 ¥"+fmtT(c.final)); };
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(done, function(){ fallbackCopy(txt); done(); });
+  } else { fallbackCopy(txt); done(); }
+});
+$("btnReset").addEventListener("click", function(){
+  ["fBase","fDep","fShop","fShopRate","fBack","fPts","fGjCustom","fXfCustom","fJbCustom","fZbCustom"].forEach(function(id){ $(id).value = ""; });
+  $("fZbCap").value = "100";
+  ["fXf","fJb","fGj","fZb"].forEach(function(id){ $(id).value = "none"; });
+  $("fVip").checked = false;
+  $("fFree").checked = false;
+  $("vPaid").value = "";
+  $("vRes").style.display = "none";
+  render();
+  try{ $("fBase").focus(); }catch(e){}
+});
+function setField(id, v){
+  var el = $(id);
+  if(!el){ return; }
+  if(el.type === "checkbox"){ el.checked = !!v; el.dispatchEvent(new Event("change", {bubbles:true})); }
+  else if(el.tagName === "SELECT"){ el.value = String(v); el.dispatchEvent(new Event("change", {bubbles:true})); }
+  else { el.value = String(v); el.dispatchEvent(new Event("input", {bubbles:true})); }
+}
+function loadDemo(type){
+  var dep = (type === "dep");
+  setField("fBase", dep ? "599" : "399");
+  setField("fDep", dep ? "80" : "0");
+  setField("fFree", dep);
+  setField("fShop","0"); setField("fShopRate","");
+  setField("fZb","none"); setField("fZbCustom",""); setField("fZbCap","100");
+  setField("fJb","none"); setField("fJbCustom","");
+  setField("fXf","none"); setField("fXfCustom","");
+  setField("fVip",true);
+  setField("fGj","none"); setField("fGjCustom","");
+  setField("fBack","0"); setField("fPts","0");
+  setField("vPaid","");
+  render();
+  toast(dep ? "已载入定金示例（599 元，定金 80，免定卡已勾选）" : "已载入现货示例（399 元商品），可直接修改");
+}
+$("btnDemo").addEventListener("click", function(){ loadDemo("spot"); });
+$("btnDemoDep").addEventListener("click", function(){ loadDemo("dep"); });
+$("guideClose").addEventListener("click", function(){
+  $("guideBar").style.display = "none";
+  try{ localStorage.setItem("dbCalcGuide","1"); }catch(e){}
+});
+try{ if(localStorage.getItem("dbCalcGuide")==="1"){ $("guideBar").style.display = "none"; } }catch(e){}
+/* 打开自动聚焦 + Enter 流转 */
+window.addEventListener("load", function(){ try{ $("fBase").focus({preventScroll:true}); }catch(e){ try{ $("fBase").focus(); }catch(e2){} } });
+var focusOrder = Array.prototype.filter.call(
+  document.querySelectorAll("input:not([type=checkbox]):not([type=radio]):not([type=hidden]), select"),
+  function(el){ return el.offsetParent !== null; }
+);
+document.addEventListener("keydown", function(e){
+  if(e.key !== "Enter"){ return; }
+  var t = e.target;
+  if(!t || (t.tagName !== "INPUT" && t.tagName !== "SELECT")){ return; }
+  var i = focusOrder.indexOf(t);
+  if(i >= 0 && i < focusOrder.length - 1){ e.preventDefault(); focusOrder[i+1].focus(); }
+});
+function fallbackCopy(txt){
+  var ta = document.createElement("textarea");
+  ta.value = txt; ta.style.position="fixed"; ta.style.opacity="0";
+  document.body.appendChild(ta); ta.select();
+  try{ document.execCommand("copy"); toast("已复制计算结果"); }catch(e){ toast("复制失败，请手动选择文本"); }
+  document.body.removeChild(ta);
+}
+var toastTimer=null;
+function toast(msg){
+  var t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 1800);
+}
+
+/* ===== init ===== */
+fillSelect($("fXf"), XF);
+fillSelect($("fJb"), JB, true);
+fillSelect($("fGj"), GJ);
+fillSelect($("fZb"), ZB);
+document.querySelectorAll(".ref-table td.r").forEach(function(td){
+  var r = parseFloat(td.getAttribute("data-rate"));
+  var z = Math.round(r*100)/10;
+  var zs = (z%1===0 ? String(z) : z.toFixed(1));
+  td.innerHTML = td.textContent + '<span class="z">'+zs+'折</span>';
+});
+validate();
+render();
+</script>
+</body>
+</html>
